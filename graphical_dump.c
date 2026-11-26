@@ -22,6 +22,8 @@ void add_picture(char* ts, struct tree_node_t* data, FILE* Dump_file, const char
 #define HEADER_FONT_SIZE 70
 #define TITLE_FONT_SIZE 35
 
+// #define NUM 8
+
 // TODO!!!!!!!!
 // пройти по графу с помощью BFS и расположить вершины на соответсвующих им уровнях
 // для BFS НУЖНЫ ОЧЕРЕДИ ИЗ ПРЕДЫДУЩЕЙ ТАСКИ
@@ -96,8 +98,8 @@ void write_node(FILE* list, struct tree_node_t* data, int mode) { // запис�
             if(data -> right)  fprintf(list, "node_%x:<right> -> node_%x[color=\"#07e7e7\",style=\"bold\",arrowhead=\"vee\"];\n",  data -> self, data -> right -> self);
             break;
         case QUICK_VIEW:
-            if(data -> left)   fprintf(list, "node_%x -> node_%x[label=\"Да\",color=\"#e8930b\",style=\"bold\",arrowhead=\"vee\"];\n",   data -> self, data -> left -> self);
-            if(data -> right)  fprintf(list, "node_%x -> node_%x[label=\"Нет\",color=\"#07e7e7\",style=\"bold\",arrowhead=\"vee\"];\n",  data -> self, data -> right -> self);
+            if(data -> left)   fprintf(list, "node_%x -> node_%x[label=\"\",color=\"#e8930b\",style=\"bold\",arrowhead=\"vee\"];\n",   data -> self, data -> left -> self);
+            if(data -> right)  fprintf(list, "node_%x -> node_%x[label=\"\",color=\"#07e7e7\",style=\"bold\",arrowhead=\"vee\"];\n",  data -> self, data -> right -> self);
             break;
     }
     return;
@@ -112,25 +114,49 @@ void print_node_in_file(FILE* list, struct tree_node_t* data, int mode) { // н�
     // fillcolor = \"#71c76989\", style = \"filled\", 
     switch(mode) {
         case FULL_VIEW:
-            if     (!data -> parent) fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent 0  | <self> self %x | {<type> %d | <data> %f} | {<left> left 0  | <right> right 0}}\"];\n", data -> self, "#e71cd3", data -> self, data -> type, data -> data);
-            else if(!data -> left && 
-                    !data -> right)  fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %f} | {<left> left 0  | <right> right 0}}\"];\n", data -> self, "#46f0d1", data -> parent, data -> self, data -> type, data -> data);
-            else if( data -> left && 
-                     data -> right)  fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %f} | {<left> left 0  | <right> right 0}}\"];\n", data -> self, "#46f0d1", data -> parent, data -> self, data -> type, data -> data);
-            else if(!data -> left)   fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %f} | {<left> left 0  | <right> right %x}}\"];\n", data -> self, "#0ff169", data -> parent, data -> self, data -> type, data -> data, data -> right);
-            else if(!data -> right)  fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %f} | {<left> left %x | <right> right 0}}\"];\n", data -> self, "#f1ad0f", data -> parent, data -> self, data -> type, data -> data, data -> left);
-            else                     fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %f} | {<left> left %x | <right> right %x}}\"];\n", data -> self, "#12bf29", data -> parent, data -> self, data -> type, data -> data, data -> left, data -> right);
+            if((data -> type) != NUM) {
+                if     (!data -> parent) fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent 0  | <self> self %x | {<type> %d | <data> %c} | {<left> left 0  | <right> right 0}}\"];\n", data -> self, "#e71cd3", data -> self, data -> type, (int)(data -> data));
+                else if(!data -> left && 
+                        !data -> right)  fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %c} | {<left> left 0  | <right> right 0}}\"];\n", data -> self, "#46f0d1", data -> parent, data -> self, data -> type, (int)(data -> data));
+                else if( data -> left && 
+                        data -> right)  fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %c} | {<left> left 0  | <right> right 0}}\"];\n", data -> self, "#46f0d1", data -> parent, data -> self, data -> type, (int)(data -> data));
+                else if(!data -> left)   fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %c} | {<left> left 0  | <right> right %x}}\"];\n", data -> self, "#0ff169", data -> parent, data -> self, data -> type, (int)(data -> data), data -> right);
+                else if(!data -> right)  fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %c} | {<left> left %x | <right> right 0}}\"];\n", data -> self, "#f1ad0f", data -> parent, data -> self, data -> type, (int)(data -> data), data -> left);
+                else                     fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %c} | {<left> left %x | <right> right %x}}\"];\n", data -> self, "#12bf29", data -> parent, data -> self, data -> type, (int)(data -> data), data -> left, data -> right);
+            } else {
+                    if     (!data -> parent) fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent 0  | <self> self %x | {<type> %d | <data> %.2f} | {<left> left 0  | <right> right 0}}\"];\n", data -> self, "#e71cd3", data -> self, data -> type, data -> data);
+                else if(!data -> left && 
+                        !data -> right)  fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %.2f} | {<left> left 0  | <right> right 0}}\"];\n", data -> self, "#46f0d1", data -> parent, data -> self, data -> type, data -> data);
+                else if( data -> left && 
+                        data -> right)  fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %.2f} | {<left> left 0  | <right> right 0}}\"];\n", data -> self, "#46f0d1", data -> parent, data -> self, data -> type, data -> data);
+                else if(!data -> left)   fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %.2f} | {<left> left 0  | <right> right %x}}\"];\n", data -> self, "#0ff169", data -> parent, data -> self, data -> type, data -> data, data -> right);
+                else if(!data -> right)  fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %.2f} | {<left> left %x | <right> right 0}}\"];\n", data -> self, "#f1ad0f", data -> parent, data -> self, data -> type, data -> data, data -> left);
+                else                     fprintf(list, "node_%x [shape=Mrecord, color=\"%s\", label=\"{<parent> parent %x | <self> self %x | {<type> %d | <data> %.2f} | {<left> left %x | <right> right %x}}\"];\n", data -> self, "#12bf29", data -> parent, data -> self, data -> type, data -> data, data -> left, data -> right);
+            }
             break;
         case QUICK_VIEW:
-            if     (!data -> parent) fprintf(list, "node_%x [shape=invhouse, color=\"%s\", label=\"%f\"];\n", data -> self, "#e71cd3",data -> data);
-            else if(!data -> left && // листок, или висячая вершина
-                    !data -> right)  fprintf(list, "node_%x [shape=hexagon, color=\"%s\", label=\"%f\"];\n", data -> self, "#12ca1e", data -> data);
-            else if( data -> left &&  // узел с вопросом
-                     data -> right)  fprintf(list, "node_%x [shape=hexagon, color=\"%s\", label=\"%f\"];\n", data -> self, "#f1e315", data -> data);
-            else if(!data -> left)   fprintf(list, "node_%x [shape=doubleoctagon, color=\"%s\", label=\"%f\"];\n", data -> self, "#0ff169", data -> data);
-            else if(!data -> right)  fprintf(list, "node_%x [shape=doubleoctagon, color=\"%s\", label=\"%f\"];\n", data -> self, "#f1ad0f", data -> data);
-            else                     fprintf(list, "node_%x [shape=box3d, color=\"%s\", label=\"%f\"];\n", data -> self, "#12bf29", data -> data);
-            
+            if((data -> type) == OP) {
+                if     (!data -> parent) fprintf(list, "node_%x [shape=invhouse, color=\"%s\", label=\"%c\"];\n", data -> self, "#e71cd3",(int)(data -> data)); 
+                else if(!data -> left && // листок, или висячая вершина
+                        !data -> right)  fprintf(list, "node_%x [shape=doubleoctagon, color=\"%s\", label=\"%c\"];\n", data -> self, "#12ca1e", (int)(data -> data));
+                else if( data -> left &&  // узел с вопросом
+                        data -> right)  fprintf(list, "node_%x [shape=egg, color=\"%s\", label=\"%c\"];\n", data -> self, "#f1e315", (int)(data -> data));
+                else                     fprintf(list, "node_%x [shape=box3d, color=\"%s\", label=\"%c\"];\n", data -> self, "#12bf29", (int)(data -> data));
+            } else if((data -> type) == VAR) {
+                if     (!data -> parent) fprintf(list, "node_%x [shape=invhouse, color=\"%s\", label=\"%c\"];\n", data -> self, "#e71cd3",(int)(data -> data)); 
+                else if(!data -> left && // листок, или висячая вершина
+                        !data -> right)  fprintf(list, "node_%x [shape=septagon, color=\"%s\", label=\"%c\"];\n", data -> self, "#12ca1e", (int)(data -> data));
+                else if( data -> left &&  // узел с вопросом
+                        data -> right)  fprintf(list, "node_%x [shape=doubleoctagon, color=\"%s\", label=\"%c\"];\n", data -> self, "#f1e315", (int)(data -> data));
+                else                     fprintf(list, "node_%x [shape=box3d, color=\"%s\", label=\"%c\"];\n", data -> self, "#12bf29", (int)(data -> data));
+            } else if((data -> type) == NUM) {
+                if     (!data -> parent) fprintf(list, "node_%x [shape=invhouse, color=\"%s\", label=\"%.2f\"];\n", data -> self, "#e71cd3",data -> data);
+                else if(!data -> left && // листок, или висячая вершина
+                        !data -> right)  fprintf(list, "node_%x [shape=ellipse, color=\"%s\", label=\"%.2f\"];\n", data -> self, "#12ca1e", data -> data);
+                else if( data -> left &&  // узел с вопросом
+                        data -> right)  fprintf(list, "node_%x [shape=doubleoctagon, color=\"%s\", label=\"%.2f\"];\n", data -> self, "#f1e315", data -> data);
+                else                     fprintf(list, "node_%x [shape=box3d, color=\"%s\", label=\"%.2f\"];\n", data -> self, "#12bf29", data -> data);
+            }
             break;
         default:
             printf("strange mode of view: %d in print_node_in_file function\n", mode); 
