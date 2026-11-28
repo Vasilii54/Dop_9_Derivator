@@ -103,6 +103,10 @@ void print_path(struct tree_node_t *node, int *idx, char (*list)[LEN_DATA], int 
 
 int my_strlen(char str[LEN_DATA]);
 
+// функции для дифференцирования
+void derivate(struct tree_node_t* data);
+struct tree_node_t* cpy_node(struct tree_node_t* parent, struct tree_node_t* src, int side);
+
 // TODO: чтение в инфиксной форме, переделать графический Дамп, дифференцирование
 
 int main() {
@@ -123,14 +127,90 @@ void derivate_on_tree(const char* path) {
 
     add_picture(ts, data, Dump_file, "Дифференциатор: считанные данные в расширенном виде", FULL_VIEW); 
 
-    // game(data);
+    derivate(data);
 
     add_picture(ts, data, Dump_file, "Данные дифференциатора после процесса", QUICK_VIEW); 
+
+    add_picture(ts, data, Dump_file, "Данные дифференциатора в развёрнутом виде", FULL_VIEW); 
 
     write_tree_into_file("derivated.txt", data, INFIX_NOTATION);
 
     end(ts, Dump_file, data);
     return;
+}
+
+void derivate(struct tree_node_t* data) {
+    char mul = '*';
+    struct tree_node_t* left = data -> left;
+    struct tree_node_t* right = data -> right;
+
+    switch(data -> type) {
+        case NUM:
+            data -> data = 0;
+            break;
+        case VAR:
+            if((char)(data -> data) == 'x' || (char)(data -> data) == 'X') {
+                data -> data = 1;
+            } else {
+                data -> data = 0;
+            }
+            data -> type = NUM;
+            break;
+        case OP:
+            switch((int)(data -> data)) { // приведение к типу int т.к. все double были обработаны выше
+                case '+':
+                    derivate(data -> left);
+                    derivate(data -> right);
+                    break;
+                case '-':
+                    derivate(data -> left);
+                    derivate(data -> right);
+                    break;
+                case '*':
+                    data -> data = '+';
+
+                    init_node(data, &mul, LEFT_NODE);
+                    init_node(data, &mul, RIGHT_NODE);
+
+                    left -> parent = data -> left;
+                    right -> parent = data -> left;
+
+                    data -> left -> left = left;
+                    data -> left -> right = right;
+
+                    cpy_node(data -> right, left, LEFT_NODE);
+                    cpy_node(data -> right, right, RIGHT_NODE);
+
+                    derivate(data -> left -> left); 
+                    derivate(data -> right -> right);
+
+                    break;
+                case '/':
+                    // not ready
+                    break;
+                case '^': // слева - степень, справа - показатель
+                    // not ready
+                    break;
+            }
+            
+            break;
+        default:
+            printf("strange type in derivation");
+    }
+}
+
+struct tree_node_t* cpy_node(struct tree_node_t* parent, struct tree_node_t* src, int side) {
+    char data[LEN_DATA] = {};
+    if(src -> type == NUM) {
+        snprintf(data, LEN_DATA, "%f", src -> data);
+    } else {
+        data[0] = ((char)(src -> data));
+    }
+
+    struct tree_node_t* new_node = init_node(parent, data, side);
+    if(src -> left) cpy_node(new_node, src -> left, LEFT_NODE);
+    if(src -> right) cpy_node(new_node, src -> right, RIGHT_NODE);
+    return new_node;
 }
 
 void game(struct tree_node_t* data) {
@@ -521,11 +601,24 @@ int read_tree(const char* buffer, int* pos,
     int pos_left = 0;
     if(buffer[*pos] == '(') { // есть левая позиция
         pos_left = *pos;
-        while(buffer[*pos] != ')') (*pos)++; // сдвигаем указатель до начала данных
+        // цикл ниже обрабатывает пропуск левого поддерева
+        int depth = 0;
+        do {
+            if (buffer[*pos] == '(') {
+                depth++;
+            } else if (buffer[*pos] == ')') {
+                depth--;
+            } else if (buffer[*pos] == '\0') {
+                printf("Unmatched '(' while skipping left subtree\n");
+                return -1;
+            }
+            (*pos)++;
+        } while (depth > 0);
+
     }
     ON_DBG(printf("after cycle %c\n", buffer[*pos]);)
 
-    if(pos_left) (*pos)++; // теперь указывает на первый символ данных
+    // if(pos_left) (*pos)++; // теперь указывает на первый символ данных
     
     ON_DBG(printf("after bias %c\n", buffer[*pos]);)
     
