@@ -65,7 +65,7 @@ void free_tree(struct tree_node_t* node);
 
 ssize_t get_file_size(const char *path);
 
-struct tree_node_t* init_node(struct tree_node_t* parent, char* data, uint8_t side); // side записаны в enum
+struct tree_node_t* init_node(struct tree_node_t* parent, const char* data, uint8_t side); // side записаны в enum
 
 void write_tree_into_file(const char* path, struct tree_node_t* parent, int mode);
 
@@ -140,7 +140,6 @@ void derivate_on_tree(const char* path) {
 }
 
 void derivate(struct tree_node_t* data) {
-    char mul = '*';
     struct tree_node_t* left = data -> left;
     struct tree_node_t* right = data -> right;
 
@@ -169,8 +168,8 @@ void derivate(struct tree_node_t* data) {
                 case '*':
                     data -> data = '+';
 
-                    init_node(data, &mul, LEFT_NODE);
-                    init_node(data, &mul, RIGHT_NODE);
+                    init_node(data, "*", LEFT_NODE);
+                    init_node(data, "*", RIGHT_NODE);
 
                     left -> parent = data -> left;
                     right -> parent = data -> left;
@@ -186,10 +185,49 @@ void derivate(struct tree_node_t* data) {
 
                     break;
                 case '/':
-                    // not ready
+                    // a/b = ((a)b - (b)a) / b^2
+                    init_node(data, "-", LEFT_NODE);
+                    init_node(data, "^", RIGHT_NODE);
+
+                    data -> left -> left = init_node(data -> left, "*", LEFT_NODE);
+                    data -> left -> right = init_node(data -> left, "*", RIGHT_NODE);
+
+                    cpy_node(data -> left -> left, left, LEFT_NODE);
+                    cpy_node(data -> left -> left, right, RIGHT_NODE);
+
+                    cpy_node(data -> left -> right, left, LEFT_NODE);
+                    cpy_node(data -> left -> right, right, RIGHT_NODE);
+
+                    derivate(data -> left -> left -> left);
+                    derivate(data -> left -> right -> right);
+
+                    // -----
+
+                    cpy_node(data -> right, right, LEFT_NODE);
+                    init_node(data -> right, "2", RIGHT_NODE);
+
+                    free(left);
+                    free(right);
                     break;
                 case '^': // слева - степень, справа - показатель
-                    // not ready
+                    // a^b = b*a^(b-1)
+                    data -> data = '*';
+                    
+                    init_node(data, "*", LEFT_NODE);
+                    cpy_node(data -> left, right, RIGHT_NODE);
+
+                    init_node(data -> left, "^", LEFT_NODE);
+                    cpy_node(data -> left -> left, left, LEFT_NODE);
+                    init_node(data -> left -> left, "-", RIGHT_NODE);
+
+                    cpy_node(data -> left -> left -> right, right, LEFT_NODE);
+                    init_node(data -> left -> left -> right, "1", RIGHT_NODE);
+
+                    cpy_node(data, left, RIGHT_NODE);
+                    derivate(data -> right);
+
+                    free(left);
+                    free(right);
                     break;
             }
             
@@ -786,7 +824,7 @@ void write_tree_in_file_post(struct tree_node_t* parent, FILE* output) {
 
 // функции для работы с деревом
 
-struct tree_node_t* init_node(struct tree_node_t* parent, char* data, uint8_t side) {
+struct tree_node_t* init_node(struct tree_node_t* parent, const char* data, uint8_t side) {
     struct tree_node_t* node = (struct tree_node_t*)calloc(1, sizeof(struct tree_node_t));
     assert(node);
 
