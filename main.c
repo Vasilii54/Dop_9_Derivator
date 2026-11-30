@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <assert.h>
 #include <stdarg.h>
+#include <math.h>
 
 #include <windows.h>
 #include <locale.h>
@@ -103,12 +104,17 @@ struct tree_node_t* cpy_node(struct tree_node_t* parent, struct tree_node_t* src
 void simplify(struct tree_node_t* data);
 void GLUE(struct tree_node_t* parent, struct tree_node_t* curr, struct tree_node_t* kid);
 int calculate(struct tree_node_t* data); // функция для подсчёта констант
+void calculate_tree(struct tree_node_t* data, MY_TYPE x); // вычисление дерева
+void make_calculations_on_tree(struct tree_node_t* data); // рекурсивные вызовы calculate
+void substitution(struct tree_node_t* data, MY_TYPE x); // подстановка
 
-// TODO: чтение в инфиксной форме, переделать графический Дамп, дифференцирование
+// DONE: чтение в инфиксной форме, переделать графический Дамп, дифференцирование
+// DONE: упрощение выражения: подсчёт констант, умножение на 0, 1, деление на 1.
+// DONE: надо упрощать дерево до тех пор, пока оно не станет равным предыдущему шагу
 
-// TODO: упрощение выражения: подсчёт констант, умножение на 0, 1, деление на 1.
-
-// TODO: надо упрощать дерево до тех пор, пока оно не станет равным предыдущему шагу
+// TODO: подстановка значения x, формула Тейлора
+// TODO: другие переменные (y, z и тд), производная от которых по x равна нулю, а также их подстановка через аргумент va_args в функции calculate_tree
+// TODO: считывание выражения не только в полной скобочной записи, запись результата в LaTex
 
 int main() {
     do_language();
@@ -125,20 +131,22 @@ void derivate_on_tree(const char* path) {
     struct tree_node_t* data = get_tree_from_file(path, INFIX_NOTATION);
 
     add_picture(ts, data, Dump_file, "Дифференциатор: считанные данные в удобном виде", QUICK_VIEW);
-
     add_picture(ts, data, Dump_file, "Дифференциатор: считанные данные в расширенном виде", FULL_VIEW); 
 
     derivate(data); // дифференцирование
 
     add_picture(ts, data, Dump_file, "Данные дифференциатора после процесса", QUICK_VIEW); 
 
-    // add_picture(ts, data, Dump_file, "Данные дифференциатора в развёрнутом виде", FULL_VIEW); 
-
     simplify(data); // упрощение. Позднее вызов функции можно делать сразу в дифференцировании, причём несколько раз до полного упрощения.
 
-    add_picture(ts, data, Dump_file, "После первого упрощения", QUICK_VIEW);
+    add_picture(ts, data, Dump_file, "После упрощения", QUICK_VIEW);
 
     write_tree_into_file("derivated.txt", data, INFIX_NOTATION);
+
+    MY_TYPE x = 1;
+    calculate_tree(data, x);
+
+    add_picture(ts, data, Dump_file, "После подстановки x = 1", QUICK_VIEW);
 
     end(ts, Dump_file, data);
     return;
@@ -315,11 +323,11 @@ int calculate(struct tree_node_t* data) {
                 res = data -> left -> data * data -> right -> data;
                 break;
             case '/':
-                if(data -> right -> data == 0) { printf("Zero division. Returned 0.\n"); return 0;}
+                if((data -> right -> type == NUM) && (data -> right -> data == 0)) { printf("Zero division. Returned 0.\n"); return 0;}
                 res = data -> left -> data / data -> right -> data;
                 break;
             case '^':
-                printf("I will do calculation of degree later\n");
+                res = pow(data -> left -> data, data -> right -> data);
                 break;
             default:
                 printf("strange operation in calculation\n");
@@ -353,6 +361,27 @@ void GLUE(struct tree_node_t* parent, struct tree_node_t* curr, struct tree_node
     }
     kid -> parent = parent -> self;
     free(curr);
+}
+
+void calculate_tree(struct tree_node_t* data, MY_TYPE x) { // вычислить значение дерева, подставив переменные TODO: добавить возможность подставлять не только x, но и другие переменные через va_args
+    substitution(data, x); // функция подстановки
+    make_calculations_on_tree(data); // вызов calculate рекурсивно
+}
+
+void make_calculations_on_tree(struct tree_node_t* data) { // рекурсивный вызов функции вычисления узла
+    if(data -> left)  make_calculations_on_tree(data -> left);
+    if(data -> right) make_calculations_on_tree(data -> right);
+    calculate(data);
+}
+
+void substitution(struct tree_node_t* data, MY_TYPE x) { // подстановка
+    if(data -> left)  substitution(data -> left, x);
+    if(data -> right) substitution(data -> right, x);
+
+    if(data -> type == VAR) { // добавить условие - проверку буквы переменной (это x или y) для подстановки других констант
+        data -> type = NUM;
+        data -> data = x;
+    }
 }
 
 struct tree_node_t* cpy_node(struct tree_node_t* parent, struct tree_node_t* src, int side) {
@@ -715,7 +744,7 @@ int free_tree(struct tree_node_t* node) {
 }
 
 void print_node(struct tree_node_t* node) {
-    printf("Node: self %p, parent %p, data %d - %c, type %d,  left %p, right %p\n\n", node, node -> parent, node -> data, node -> data, node -> type, node -> left, node -> right);
+    printf("Node: self %p, parent %p, data %d || %c, type %d,  left %p, right %p\n\n", node, node -> parent, node -> data, node -> data, node -> type, node -> left, node -> right);
     return;
 }
 
