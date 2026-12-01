@@ -112,6 +112,10 @@ void calculate_tree(struct tree_node_t* data, int n, ...); // вычислени
 void make_calculations_on_tree(struct tree_node_t* data); // рекурсивные вызовы calculate
 void substitution(struct tree_node_t* data, MY_TYPE x, char name); // подстановка
 
+// Функциии для вычисления по Тейлору
+double Taylor(const char* path, MY_TYPE x, MY_TYPE x0, int accuracy);
+unsigned long long factorial(int n);
+
 // DONE: чтение в инфиксной форме, переделать графический Дамп, дифференцирование
 // DONE: упрощение выражения: подсчёт констант, умножение на 0, 1, деление на 1.
 // DONE: надо упрощать дерево до тех пор, пока оно не станет равным предыдущему шагу
@@ -121,12 +125,78 @@ void substitution(struct tree_node_t* data, MY_TYPE x, char name); // подст
 // TODO: формула Тейлора
 // TODO: считывание выражения не только в полной скобочной записи, возможность пробелов в файле, запись результата с пробелами, запись результата в LaTex
 
+// в тейлоре нужны коэффициенты, Latex
 int main() {
     do_language();
 
     derivate_on_tree("data.txt");
 
+    MY_TYPE x0 = 1;
+    MY_TYPE x = 1.0001;
+    int accuracy = 10;
+    double result = Taylor("data.txt", x, x0, accuracy);
+
+    printf("Результат разложения функции по формуле Тейлора при x = %f, стремящемся к %f с точностью до o(x^%d) равен %f\n", x, x0, accuracy, result);
+
     return 0;
+}
+
+double Taylor(const char* path, MY_TYPE x, MY_TYPE x0, int accuracy) {
+    char* ts = get_time();
+    FILE* Dump_file = get_dump_file(ts);
+    
+    double result = 0;
+
+    struct tree_node_t* data = get_tree_from_file(path, INFIX_NOTATION);
+    add_picture(ts, data, Dump_file, "Прочитал в функции Тейлора", QUICK_VIEW);
+
+    struct tree_node_t* cpy = cpy_node(NULL, data, ROOT_NODE);
+    
+    calculate_tree(cpy, 1, x, 'x');
+
+    add_picture(ts, cpy, Dump_file, "Вычислил f(0)", QUICK_VIEW);
+
+    result += cpy -> data;
+    free(cpy);
+
+    double k[accuracy] = {};
+    k[0] = result;
+    // printf("Koэффициент при x^0 равен %f\n", result);
+
+    for(int i = 1; i < accuracy; ++i) {
+        struct tree_node_t* cpy = cpy_node(NULL, data, ROOT_NODE);
+        for(int j = 0; j < i; ++j) {
+            derivate(cpy);
+            simplify(cpy);
+        }
+        calculate_tree(cpy, 1, x, 'x');
+        double delta = (cpy -> data) * pow(x - x0, i) / factorial(i);
+        // printf("Koэффициент при x^%d равен %f\n", i, (cpy -> data) / factorial(i));
+        k[i] = (cpy -> data) / factorial(i);
+        ON_DBG(printf("i = %d, изменение результата = %f\n", i, delta);)
+        result += delta;
+        free(cpy);
+    }
+    // add_picture(ts, first, Dump_file, "Первая производная после упрощения", QUICK_VIEW);
+
+    // add_picture(ts, first, Dump_file, "Первая производная при x = 1", QUICK_VIEW);
+    
+    // вывод коэффициентов многочлена функции
+    printf("f(x) = %f", k[0]);
+    for(int i = 1; i < accuracy; ++i) {
+        printf(" + x^%d * %f", i, k[i]);
+    } printf(", x -> %f\n", x0);
+
+    end(ts, Dump_file, data);
+    return result;
+}
+
+unsigned long long factorial(int n) {
+    if (n <= 1) {
+        return 1;
+    }
+
+    return n * factorial(n - 1);
 }
 
 void derivate_on_tree(const char* path) {
@@ -152,7 +222,7 @@ void derivate_on_tree(const char* path) {
 
     MY_TYPE x = 1;
     MY_TYPE y = 2;
-    calculate_tree(data, 1, x, 'x', y, 'y');
+    calculate_tree(data, 2, x, 'x', y, 'y');
 
     add_picture(ts, data, Dump_file, "После подстановки x = 1, y = 2", QUICK_VIEW);
 
@@ -557,9 +627,7 @@ int read_tree(const char* buffer, int* pos,
     }
     data[i] = '\0';
 
-    if(i == 0) { printf("Empty string in reading function!\n"); return -1; }
-    
-    // if (neg) data = -data;
+    if(i == 0) { printf("Empty string in reading function! 1\n"); return -1; }
 
     // создаём узел и кладём в массив
     *node = init_node(parent, data, side); // переделал инициализацию
@@ -593,7 +661,6 @@ int read_tree(const char* buffer, int* pos,
     return 0;
 }
 
-
 int read_tree_pre(const char* buffer, int* pos,
                   struct tree_node_t** node,
                   struct tree_node_t* parent, int side) {
@@ -613,7 +680,7 @@ int read_tree_pre(const char* buffer, int* pos,
     }
     data[i] = '\0';
 
-    if(i == 0) { printf("Empty string in reading function!"); return -1; }
+    if(i == 0) { printf("Empty string in reading function! 2"); return -1; }
     
     // if (neg) data = -data;
 
@@ -666,6 +733,8 @@ void write_tree_into_file(const char* path, struct tree_node_t* parent, int mode
         case PREFIX_NOTATION:  write_tree_in_file_pre (parent, to_write_in); break;
         case POSTFIX_NOTATION: write_tree_in_file_post(parent, to_write_in); break;
         case INFIX_NOTATION:   write_tree_in_file     (parent, to_write_in); break;
+
+        // case INTO_LATEX:       write_tree_in_tex      (parent, to_write_in); break;
 
         default: printf("strange mode of notation: %d in function write_tree_to_file, path is %s\n", mode, path); break;
     }
