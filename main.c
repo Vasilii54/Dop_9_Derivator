@@ -83,6 +83,8 @@ void write_tree_in_file_post(struct tree_node_t* parent, FILE* output);
 
 int get_num_of_nodes(char* buffer, ssize_t size);
 
+void cpy_without_whitespaces(char* clear_buff, char* buffer);
+
 struct tree_node_t* get_tree_from_file(const char* path, int mode); // ЧИТАЛКА
 // непосредственные читалки из разных нотаций
 int read_tree_pre(const char* buffer, int* pos,
@@ -113,9 +115,10 @@ void substitution(struct tree_node_t* data, MY_TYPE x, char name); // подст
 // DONE: чтение в инфиксной форме, переделать графический Дамп, дифференцирование
 // DONE: упрощение выражения: подсчёт констант, умножение на 0, 1, деление на 1.
 // DONE: надо упрощать дерево до тех пор, пока оно не станет равным предыдущему шагу
+// DONE: другие переменные (y, z и тд), производная от которых по x равна нулю, а также их подстановка через аргумент va_args в функции calculate_tree
+// DONE: GLUE работает и с корнем
 
-// TODO: подстановка значения x, формула Тейлора
-// TODO: другие переменные (y, z и тд), производная от которых по x равна нулю, а также их подстановка через аргумент va_args в функции calculate_tree
+// TODO: формула Тейлора
 // TODO: считывание выражения не только в полной скобочной записи, возможность пробелов в файле, запись результата с пробелами, запись результата в LaTex
 
 int main() {
@@ -463,7 +466,14 @@ struct tree_node_t* get_tree_from_file(const char* path, int mode) {
     buffer[size] = '\0';
     fclose(input_pre);
 
-    // printf("Buffer is: <%s>\n", buffer);
+    char* clear_buff = (char*)calloc(size + 1, sizeof(char));
+    assert(clear_buff);
+    cpy_without_whitespaces(clear_buff, buffer);
+
+    ON_DBG(
+        printf("      Buffer is: <%s>\n", buffer);
+        printf("clear Buffer is: <%s>\n", clear_buff);
+    )
 
     // int num_of_nodes = get_num_of_nodes(buffer, size);
 
@@ -478,9 +488,9 @@ struct tree_node_t* get_tree_from_file(const char* path, int mode) {
     struct tree_node_t* root = NULL;
 
     switch(mode) {
-        case PREFIX_NOTATION:  flag = read_tree_pre(buffer, &pos, &root, NULL, ROOT_NODE); break;
+        case PREFIX_NOTATION:  flag = read_tree_pre(clear_buff, &pos, &root, NULL, ROOT_NODE); break;
 
-        case INFIX_NOTATION:   flag = read_tree    (buffer, &pos, &root, NULL, ROOT_NODE); break;
+        case INFIX_NOTATION:   flag = read_tree    (clear_buff, &pos, &root, NULL, ROOT_NODE); break;
         
         // ниже возможность читать дерево в постфиксной и инфиксной нотациях, но ещё не сделал функции для этого
         // case POSTFIX_NOTATION: flag = read_tree_post(buffer, &pos, tree, &idx, NULL, ROOT_NODE); break;
@@ -491,7 +501,22 @@ struct tree_node_t* get_tree_from_file(const char* path, int mode) {
     if(flag < 0) printf("some error in reading\n");
     
     free(buffer);
+    free(clear_buff);
     return root;
+}
+
+void cpy_without_whitespaces(char* clear_buff, char* buffer) { // функция для копирования без пробелов
+    size_t i = 0;
+    size_t j = 0;
+
+    assert(clear_buff); assert(buffer);
+
+    while(buffer[i] != '\0') {
+        if(buffer[i] != ' ' && buffer[i] != '\n' && buffer[i] != '\t') clear_buff[j++] = buffer[i];
+        i++;
+    }
+    if(i == 0) printf("wft\n");
+    clear_buff[i] = '\0';
 }
 
 int read_tree(const char* buffer, int* pos,
@@ -525,20 +550,14 @@ int read_tree(const char* buffer, int* pos,
         } while (depth > 0);
 
     }
-    ON_DBG(printf("after cycle %c\n", buffer[*pos]);)
-
-    // if(pos_left) (*pos)++; // теперь указывает на первый символ данных
-    
-    ON_DBG(printf("after bias %c\n", buffer[*pos]);)
-    
     char data[LEN_DATA] = {};
     size_t i = 0;
     while (buffer[*pos] != ')' && buffer[*pos] != '(' && buffer[*pos] != '\0') { //  считывание строк
-        data[i++] = buffer[(*pos)++];
+        data[i++] = buffer[(*pos)++]; 
     }
     data[i] = '\0';
 
-    if(i == 0) { printf("Empty string in reading function!"); return -1; }
+    if(i == 0) { printf("Empty string in reading function!\n"); return -1; }
     
     // if (neg) data = -data;
 
@@ -560,12 +579,6 @@ int read_tree(const char* buffer, int* pos,
             return -1;
         }
     }
-
-    // правый потомок, если он есть
-    // if (pos_left) {
-    //     if (read_tree_pre(buffer, pos, &((*node) -> right), *node, RIGHT_NODE) < 0)
-    //         return -1;
-    // }
 
     // закрывающая скобка
     if (buffer[*pos] != ')') {
