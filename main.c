@@ -23,6 +23,7 @@ enum some_constants {
     PREFIX_NOTATION, // типы нотаций для записи и чтения деревьев
     POSTFIX_NOTATION,
     INFIX_NOTATION,
+    INTO_LATEX,
     FULL_VIEW, // режимы отображения в графическом Дампе
     QUICK_VIEW,
     NUM, // типы данных в вершине
@@ -80,6 +81,8 @@ void write_tree_into_file(const char* path, struct tree_node_t* parent, int mode
 void write_tree_in_file     (struct tree_node_t* parent, FILE* output);
 void write_tree_in_file_pre (struct tree_node_t* parent, FILE* output);
 void write_tree_in_file_post(struct tree_node_t* parent, FILE* output);
+
+void write_tree_in_file_tex(struct tree_node_t* parent, FILE* output);
 
 int get_num_of_nodes(char* buffer, ssize_t size);
 
@@ -218,7 +221,8 @@ void derivate_on_tree(const char* path) {
     add_picture(ts, data, Dump_file, "После упрощения", QUICK_VIEW);
     add_picture(ts, data, Dump_file, "После упрощения", FULL_VIEW);
 
-    write_tree_into_file("derivated.txt", data, INFIX_NOTATION);
+    write_tree_into_file("derivated.txt",     data, INFIX_NOTATION);
+    write_tree_into_file("derivated_new.tex", data, INTO_LATEX);
 
     MY_TYPE x = 1;
     MY_TYPE y = 2;
@@ -734,12 +738,75 @@ void write_tree_into_file(const char* path, struct tree_node_t* parent, int mode
         case POSTFIX_NOTATION: write_tree_in_file_post(parent, to_write_in); break;
         case INFIX_NOTATION:   write_tree_in_file     (parent, to_write_in); break;
 
-        // case INTO_LATEX:       write_tree_in_tex      (parent, to_write_in); break;
-
+        case INTO_LATEX:
+            fprintf(to_write_in,
+            "\\documentclass[12pt,letterpaper]{article}\n"
+            "\\usepackage[utf8]{inputenc}\n"
+            "\\usepackage{amsmath}\n"
+            "\\begin{document}\n"
+            "\\begin{equation}\n");
+            write_tree_in_file_tex(parent, to_write_in);
+            fprintf(to_write_in,
+            "\\end{equation}\n"
+            "\\end{document}\n");
+            break;
         default: printf("strange mode of notation: %d in function write_tree_to_file, path is %s\n", mode, path); break;
     }
 
     fclose(to_write_in);
+}
+
+void write_tree_in_file_tex(struct tree_node_t* parent, FILE* output) { // DOO LATER
+    if(parent -> type == OP) {
+        switch((char)(parent -> data)) {
+            case '+':
+                fprintf(output, "(");
+                write_tree_in_file_tex(parent ->  left, output);
+                fprintf(output, "+");
+                write_tree_in_file_tex(parent -> right, output);
+                fprintf(output, ")");
+                break;
+            case '-':
+                fprintf(output, "(");
+                write_tree_in_file_tex(parent ->  left, output);
+                fprintf(output, "-");
+                write_tree_in_file_tex(parent -> right, output);
+                fprintf(output, ")");
+                break;
+            case '*':
+                fprintf(output, "(");
+                write_tree_in_file_tex(parent ->  left, output);
+                write_tree_in_file_tex(parent -> right, output);
+                fprintf(output, ")");
+                break;
+            case '/':
+                fprintf(output, "\\frac{");
+                write_tree_in_file_tex(parent ->  left, output);
+                fprintf(output, "}{");
+                write_tree_in_file_tex(parent -> right, output);
+                fprintf(output, "}");
+                break;
+            case '^':
+                write_tree_in_file_tex(parent ->  left, output);
+                fprintf(output, "^{");
+                write_tree_in_file_tex(parent -> right, output);
+                fprintf(output, "}");
+                break;
+            default:
+                printf("Strange op in tex writing\n");
+                break;
+        }
+    } else if(parent -> type == VAR) {
+        fprintf(output, "%c", (char)(parent -> data));
+    } else if(parent -> type == NUM) {
+        MY_TYPE num = parent -> data;
+        if(num - (int)num == 0) fprintf(output, "%d", (int)num);
+        else                    fprintf(output, "%.2f",    num);
+    } else {
+        printf("Strange type of node in tex writer\n");
+    }
+    
+    return;
 }
 
 void write_tree_in_file(struct tree_node_t* parent, FILE* output) {
