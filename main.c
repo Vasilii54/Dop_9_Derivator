@@ -118,6 +118,7 @@ void substitution(struct tree_node_t* data, MY_TYPE x, char name); // подст
 // Функциии для вычисления по Тейлору
 double Taylor(const char* path, MY_TYPE x, MY_TYPE x0, int accuracy);
 unsigned long long factorial(int n);
+void write_taylor_coefs(const char* path, double* k, int accuracy, MY_TYPE x0);
 
 // DONE: чтение в инфиксной форме, переделать графический Дамп, дифференцирование
 // DONE: упрощение выражения: подсчёт констант, умножение на 0, 1, деление на 1.
@@ -132,14 +133,13 @@ unsigned long long factorial(int n);
 int main() {
     do_language();
 
-    derivate_on_tree("data.txt");
+    derivate_on_tree("./examples/data.txt");
 
-    MY_TYPE x0 = 1;
-    MY_TYPE x = 1.0001;
-    int accuracy = 10;
-    double result = Taylor("data.txt", x, x0, accuracy);
+    MY_TYPE x0 = 1; MY_TYPE x = 1.0001; int accuracy = 10;
 
-    printf("Результат разложения функции по формуле Тейлора при x = %f, стремящемся к %f с точностью до o(x^%d) равен %f\n", x, x0, accuracy, result);
+    double result = Taylor("./examples/data.txt", x, x0, accuracy);
+
+    ON_DBG(("Результат разложения функции по формуле Тейлора при x = %f, стремящемся к %f с точностью до o(x^%d) равен %f\n", x, x0, accuracy, result);)
 
     return 0;
 }
@@ -172,7 +172,7 @@ double Taylor(const char* path, MY_TYPE x, MY_TYPE x0, int accuracy) {
             derivate(cpy);
             simplify(cpy);
         }
-        calculate_tree(cpy, 1, x, 'x');
+        calculate_tree(cpy, 1, x0, 'x');
         double delta = (cpy -> data) * pow(x - x0, i) / factorial(i);
         // printf("Koэффициент при x^%d равен %f\n", i, (cpy -> data) / factorial(i));
         k[i] = (cpy -> data) / factorial(i);
@@ -180,18 +180,48 @@ double Taylor(const char* path, MY_TYPE x, MY_TYPE x0, int accuracy) {
         result += delta;
         free(cpy);
     }
-    // add_picture(ts, first, Dump_file, "Первая производная после упрощения", QUICK_VIEW);
-
-    // add_picture(ts, first, Dump_file, "Первая производная при x = 1", QUICK_VIEW);
     
     // вывод коэффициентов многочлена функции
-    printf("f(x) = %f", k[0]);
-    for(int i = 1; i < accuracy; ++i) {
-        printf(" + x^%d * %f", i, k[i]);
-    } printf(", x -> %f\n", x0);
+
+    write_taylor_coefs("./results/taylor.tex", k, accuracy, x0);
 
     end(ts, Dump_file, data);
     return result;
+}
+
+void write_taylor_coefs(const char* path, double* k, int accuracy, MY_TYPE x0) {
+    FILE* taylor_file = fopen(path, "w");
+    assert(taylor_file);
+
+    // начало в tex файле
+    fprintf(taylor_file,
+            "\\documentclass[12pt,letterpaper]{article}\n"
+            "\\usepackage[utf8]{inputenc}\n"
+            "\\usepackage{amsmath}\n"
+            "\\begin{document}\n"
+            "\\begin{equation}\n"
+            "\\begin{split}\n");
+
+
+    fprintf(taylor_file, "f(x) = %.3f", k[0]);
+    
+    int precision = 3;
+    
+    for(int i = 1; i < accuracy; ++i) {
+        double rounded = round(k[i] * pow(10, precision)) / pow(10, precision); // округление до 3 знаков
+        if(rounded != 0) {
+            if(k[i] > 0) fprintf(taylor_file, " + %.3fx^{%d}", k[i], i);
+            else         fprintf(taylor_file, " - %.3fx^{%d}", abs(k[i]), i);
+        }
+    } fprintf(taylor_file, "\\\\x \\longrightarrow %.2f\n", x0);
+
+    // завершение в tex файле
+    fprintf(taylor_file,
+            "\\end{split}\n"
+            "\\end{equation}\n"
+            "\\end{document}\n");
+
+    fclose(taylor_file);
 }
 
 unsigned long long factorial(int n) {
@@ -221,8 +251,8 @@ void derivate_on_tree(const char* path) {
     add_picture(ts, data, Dump_file, "После упрощения", QUICK_VIEW);
     add_picture(ts, data, Dump_file, "После упрощения", FULL_VIEW);
 
-    write_tree_into_file("derivated.txt",     data, INFIX_NOTATION);
-    write_tree_into_file("derivated_new.tex", data, INTO_LATEX);
+    write_tree_into_file("./results/derivated.txt", data, INFIX_NOTATION);
+    write_tree_into_file("./results/derivated.tex", data, INTO_LATEX);
 
     MY_TYPE x = 1;
     MY_TYPE y = 2;
@@ -230,7 +260,7 @@ void derivate_on_tree(const char* path) {
 
     add_picture(ts, data, Dump_file, "После подстановки x = 1, y = 2", QUICK_VIEW);
 
-    printf("Результат дифференцирования функции в точке (%.2f; %.2f) равен %.3f\n", x, y, data -> data);
+    ON_DBG(("Результат дифференцирования функции в точке (%.2f; %.2f) равен %.3f\n", x, y, data -> data);)
 
     end(ts, Dump_file, data);
     return;
