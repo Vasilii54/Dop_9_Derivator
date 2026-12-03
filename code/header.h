@@ -20,7 +20,8 @@ enum some_constants {
     LEFT_NODE, // положения вершины относительно её родителя
     RIGHT_NODE,
     ROOT_NODE,
-    PREFIX_NOTATION, // типы нотаций для записи и чтения деревьев
+    FREE_NOTATION, // типы нотаций для записи и чтения деревьев
+    PREFIX_NOTATION, 
     POSTFIX_NOTATION,
     INFIX_NOTATION,
     INTO_LATEX,
@@ -75,13 +76,14 @@ int free_tree(struct tree_node_t* node);
 ssize_t get_file_size(const char *path);
 
 // функции, созданные при работе над алгоритмом рекурсивного спуска
-struct tree_node_t* read_with_descent(const char* path);
+struct tree_node_t* read_with_descent(char* str);
 
 struct tree_node_t* GetG(const char *s, size_t *p);
 struct tree_node_t* GetE(const char *s, size_t *p);
 struct tree_node_t* GetT(const char *s, size_t *p);
 struct tree_node_t* GetK(const char *s, size_t *p);
 struct tree_node_t* GetP(const char *s, size_t *p);
+struct tree_node_t *GetV(const char *s, size_t *p);
 struct tree_node_t* GetN(const char *s, size_t *p);
 
 void syntax_error(const char *s, size_t *p);

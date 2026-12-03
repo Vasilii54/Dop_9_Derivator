@@ -1,17 +1,18 @@
 double Taylor(const char* path, MY_TYPE x, MY_TYPE x0, int accuracy) {
-    char* ts = get_time();
-    FILE* Dump_file = get_dump_file(ts);
+    ON_DBG(char* ts = get_time();
+    FILE* Dump_file = get_dump_file(ts);)
     
     double result = 0;
 
-    struct tree_node_t* data = get_tree_from_file(path, INFIX_NOTATION);
-    add_picture(ts, data, Dump_file, "Прочитал в функции Тейлора", QUICK_VIEW);
+    struct tree_node_t* data = get_tree_from_file(path, FREE_NOTATION);
+
+    ON_DBG(add_picture(ts, data, Dump_file, "Прочитал в функции Тейлора", QUICK_VIEW);)
 
     struct tree_node_t* cpy = cpy_node(NULL, data, ROOT_NODE);
     
-    calculate_tree(cpy, 1, x, 'x');
+    calculate_tree(cpy, 1, x0, 'x');
 
-    add_picture(ts, cpy, Dump_file, "Вычислил f(0)", QUICK_VIEW);
+    ON_DBG(add_picture(ts, cpy, Dump_file, "Вычислил f(0)", QUICK_VIEW);)
 
     result += cpy -> data;
     free(cpy);
@@ -41,7 +42,12 @@ double Taylor(const char* path, MY_TYPE x, MY_TYPE x0, int accuracy) {
     
     ON_DBG(("Результат разложения функции по формуле Тейлора при x = %f, стремящемся к %f с точностью до o(x^%d) равен %f\n", x, x0, accuracy, result);)
 
-    end(ts, Dump_file, data);
+    #ifdef DEBUG_MODE
+        end(ts, Dump_file, data);
+    #else
+        free_tree(data);
+    #endif
+
     return result;
 }
 
@@ -66,7 +72,7 @@ void write_taylor_coefs(const char* path, double* k, int accuracy, MY_TYPE x0) {
     for(int i = 1; i < accuracy; ++i) {
         double rounded = round(k[i] * pow(10, precision)) / pow(10, precision); // округление до 3 знаков
         if(rounded != 0) {
-            if(k[i] > 0) fprintf(taylor_file, " + %.3fx^{%d}", k[i], i);
+            if(k[i] > 0) fprintf(taylor_file, " + %.3f(x - %.2f)^{%d}", k[i], x0, i);
             else         fprintf(taylor_file, " - %.3fx^{%d}", abs(k[i]), i);
         }
     } fprintf(taylor_file, "\\\\x \\longrightarrow %.2f\n", x0);

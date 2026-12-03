@@ -55,11 +55,13 @@ struct tree_node_t* get_tree_from_file(const char* path, int mode) {
     int pos = 0;
     int flag = 0;
 
-    // printf("In reading function buffer is: <%s>\n\n", buffer);
+    ON_DBG(printf("In reading function clear buffer is: <%s>, notation is %d\n", clear_buff, mode);)
 
     struct tree_node_t* root = NULL;
 
     switch(mode) {
+        case FREE_NOTATION:    root = read_with_descent(clear_buff); break;// чтение алгоритмом рекурсивного спуска
+
         case PREFIX_NOTATION:  flag = read_tree_pre(clear_buff, &pos, &root, NULL, ROOT_NODE); break;
 
         case INFIX_NOTATION:   flag = read_tree    (clear_buff, &pos, &root, NULL, ROOT_NODE); break;
@@ -177,7 +179,7 @@ int read_tree_pre(const char* buffer, int* pos,
 
     char data[LEN_DATA] = {};
     size_t i = 0;
-    while (buffer[*pos] != ')' && buffer[*pos] != '(' && buffer[*pos] != '\0') { //  TODO: считывание строк
+    while (buffer[*pos] != ')' && buffer[*pos] != '(' && buffer[*pos] != '\0') { //  считывание строк
         data[i++] = buffer[(*pos)++];
     }
     data[i] = '\0';
@@ -254,7 +256,7 @@ void write_tree_into_file(const char* path, struct tree_node_t* parent, int mode
     fclose(to_write_in);
 }
 
-void write_tree_in_file_tex(struct tree_node_t* parent, FILE* output) { // DOO LATER
+void write_tree_in_file_tex(struct tree_node_t* parent, FILE* output) { 
     if(parent -> type == OP) {
         switch((char)(parent -> data)) {
             case '+':
@@ -409,7 +411,7 @@ struct tree_node_t* init_node_num(struct tree_node_t* parent, MY_TYPE data, uint
         free(node);
         return NULL;
     }
-    
+
     return node;
 }
 

@@ -1,22 +1,22 @@
 
 void derivate_on_tree(const char* path) {
-    char* ts = get_time();
-    FILE* Dump_file = get_dump_file(ts);
+    ON_DBG(char* ts = get_time();
+    FILE* Dump_file = get_dump_file(ts);)
 
-    struct tree_node_t* data = get_tree_from_file(path, INFIX_NOTATION);
+    struct tree_node_t* data = get_tree_from_file(path, FREE_NOTATION);
 
-    add_picture(ts, data, Dump_file, "Дифференциатор: считанные данные в удобном виде", QUICK_VIEW);
-    add_picture(ts, data, Dump_file, "Дифференциатор: считанные данные в расширенном виде", FULL_VIEW); 
+    ON_DBG(add_picture(ts, data, Dump_file, "Дифференциатор: считанные данные в удобном виде", QUICK_VIEW);
+           add_picture(ts, data, Dump_file, "Дифференциатор: считанные данные в расширенном виде", FULL_VIEW);)
 
     derivate(data); // дифференцирование
 
-    add_picture(ts, data, Dump_file, "Данные дифференциатора после процесса", QUICK_VIEW); 
-    add_picture(ts, data, Dump_file, "Данные дифференциатора после процесса", FULL_VIEW); 
+    ON_DBG(add_picture(ts, data, Dump_file, "Данные дифференциатора после процесса", QUICK_VIEW); 
+           add_picture(ts, data, Dump_file, "Данные дифференциатора после процесса", FULL_VIEW);)
 
     simplify(data); // упрощение. Позднее вызов функции можно делать сразу в дифференцировании, причём несколько раз до полного упрощения.
 
-    add_picture(ts, data, Dump_file, "После упрощения", QUICK_VIEW);
-    add_picture(ts, data, Dump_file, "После упрощения", FULL_VIEW);
+    ON_DBG(add_picture(ts, data, Dump_file, "После упрощения", QUICK_VIEW);
+           add_picture(ts, data, Dump_file, "После упрощения", FULL_VIEW);)
 
     write_tree_into_file("./results/derivated.txt", data, INFIX_NOTATION);
     write_tree_into_file("./results/derivated.tex", data, INTO_LATEX);
@@ -25,11 +25,16 @@ void derivate_on_tree(const char* path) {
     MY_TYPE y = 2;
     calculate_tree(data, 2, x, 'x', y, 'y');
 
-    add_picture(ts, data, Dump_file, "После подстановки x = 1, y = 2", QUICK_VIEW);
+    ON_DBG(add_picture(ts, data, Dump_file, "После подстановки x = 1, y = 2", QUICK_VIEW);)
 
     ON_DBG(("Результат дифференцирования функции в точке (%.2f; %.2f) равен %.3f\n", x, y, data -> data);)
 
-    end(ts, Dump_file, data);
+    #ifdef DEBUG_MODE
+        end(ts, Dump_file, data);
+    #else
+        free_tree(data);
+    #endif
+
     return;
 }
 

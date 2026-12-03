@@ -1,26 +1,16 @@
 // 22:44
 // 23:02
 // написал за 18 минут со скобочками, плюсом и умножить
-#include <stdio.h>
-#include <assert.h>
-#include <math.h>
 
-#ifdef DEBUG_MODE
-#define ON_DBG(...) __VA_ARGS__
-#else
-#define ON_DBG(...)
-#endif
-
-// TODO: переменные, присваивание, if
-
-// имеем: +-, */, ^, ()
+// имеем: +-, */, ^, (), переменные
 
 ON_DBG(char *ts = get_time();
 FILE *Dump_file = get_dump_file(ts);)
 
-struct tree_node_t* read_with_descent(const char* path)
-{
-    char str[] = "10*(4^2)/2";
+// TODO: считывание строки по path (убирать пробелы и прочее)
+// TODO: переменные, присваивание, if
+
+struct tree_node_t* read_with_descent(char* str) {
 
     size_t p = 0;
     struct tree_node_t *data = GetG(str, &p);
@@ -121,11 +111,37 @@ struct tree_node_t* GetP(const char *s, size_t *p)
         add_picture(ts, val, Dump_file, "В функции GetP", QUICK_VIEW);)
 
         return val;
-    }
-    else {   
+    } else if (IS_INT(s[*p])) {   
         ON_DBG(printf("In GetP: returning GetN\n");)
         return GetN(s, p);
+    } else {
+        ON_DBG(printf("In GetP: returning GetV\n");)
+        return GetV(s, p);
     }
+}
+
+struct tree_node_t *GetV(const char *s, size_t *p)
+{
+    ON_DBG(printf("In the GetV function, printing situation:\n"); Dump(s, p);)
+    size_t start = *p;
+    while (isalpha(s[*p]))
+        (*p)++;
+    
+    size_t len = (*p) - start;
+    ON_DBG(printf("len = %d\n", len);)
+    char* word = (char*)calloc(len, sizeof(char));
+    assert(word);
+
+
+    memcpy(word, s + start, len);
+    word[len] = '\0';
+    
+    ON_DBG(printf("In GetV: val = %s, returning node initialisation\n", word);)
+    
+    struct tree_node_t* res = init_node(NULL, word, ROOT_NODE);
+    free(word);
+    
+    return res;
 }
 
 struct tree_node_t *GetN(const char *s, size_t *p)
