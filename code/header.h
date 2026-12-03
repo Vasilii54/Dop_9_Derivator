@@ -74,6 +74,22 @@ int free_tree(struct tree_node_t* node);
 
 ssize_t get_file_size(const char *path);
 
+// функции, созданные при работе над алгоритмом рекурсивного спуска
+struct tree_node_t* read_with_descent(const char* path);
+
+struct tree_node_t* GetG(const char *s, size_t *p);
+struct tree_node_t* GetE(const char *s, size_t *p);
+struct tree_node_t* GetT(const char *s, size_t *p);
+struct tree_node_t* GetK(const char *s, size_t *p);
+struct tree_node_t* GetP(const char *s, size_t *p);
+struct tree_node_t* GetN(const char *s, size_t *p);
+
+void syntax_error(const char *s, size_t *p);
+void Dump(const char *s, size_t *p);
+
+void WIRE(struct tree_node_t* kid, struct tree_node_t* parent, int mode);
+// ------------------
+
 struct tree_node_t* init_node(struct tree_node_t* parent, const char* data, uint8_t side); // side записаны в enum
 
 void write_tree_into_file(const char* path, struct tree_node_t* parent, int mode);

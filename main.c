@@ -3,6 +3,7 @@
 #include "./code/tree.c"
 #include "./code/derivation.c"
 #include "./code/taylor.c"
+#include "./code/recursion_descent.c"
 /*
     DONE: чтение в инфиксной форме, переделать графический Дамп, дифференцирование
     DONE: упрощение выражения: подсчёт констант, умножение на 0, 1, деление на 1.
@@ -19,13 +20,12 @@
 int main() {
     do_language();
 
-    derivate_on_tree("./examples/data.txt");
+    read_with_descent("./examples/data.txt");
+    // derivate_on_tree("./examples/data.txt");
 
-    MY_TYPE x0 = 1; MY_TYPE x = 1.0001; int accuracy = 10;
+    // MY_TYPE x0 = 1; MY_TYPE x = 1.0001; int accuracy = 10;
 
-    double result = Taylor("./examples/data.txt", x, x0, accuracy);
-
-    ON_DBG(("Результат разложения функции по формуле Тейлора при x = %f, стремящемся к %f с точностью до o(x^%d) равен %f\n", x, x0, accuracy, result);)
+    // double result = Taylor("./examples/data.txt", x, x0, accuracy);
 
     return 0;
 }

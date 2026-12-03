@@ -38,6 +38,8 @@ double Taylor(const char* path, MY_TYPE x, MY_TYPE x0, int accuracy) {
     // вывод коэффициентов многочлена функции
 
     write_taylor_coefs("./results/taylor.tex", k, accuracy, x0);
+    
+    ON_DBG(("Результат разложения функции по формуле Тейлора при x = %f, стремящемся к %f с точностью до o(x^%d) равен %f\n", x, x0, accuracy, result);)
 
     end(ts, Dump_file, data);
     return result;

@@ -1,3 +1,12 @@
+void WIRE(struct tree_node_t* kid, struct tree_node_t* parent, int mode) {
+    kid -> parent = parent;
+    switch(mode) {
+        case LEFT_NODE:  parent -> left = kid; break;
+        case RIGHT_NODE: parent -> right = kid; break;
+        default: printf("strande mode in WIRE func\n"); break;
+    }
+}
+
 void print_path(struct tree_node_t *node, int *idx, char (*list)[LEN_DATA], int mode) {
     if (!node->parent)
         return;
@@ -377,6 +386,30 @@ struct tree_node_t* init_node(struct tree_node_t* parent, const char* data, uint
         free(node);
         return NULL;
     } 
+    return node;
+}
+
+struct tree_node_t* init_node_num(struct tree_node_t* parent, MY_TYPE data, uint8_t side) {
+    struct tree_node_t* node = (struct tree_node_t*)calloc(1, sizeof(struct tree_node_t));
+    assert(node);
+
+    node -> parent = parent;
+
+    node -> type = NUM;
+    node -> data = data;
+
+    node -> self = node;
+
+    if(side == 0)      parent -> left  = node;
+    else if(side == 1) parent -> right = node;
+    else if(side != 2) { // обработка некорректного значения side 
+        printf("Your side is not correct! 2 is root, 0 is left and 1 is right"
+               "but you gave init_node funcion side: %d. Node %p  with data %s and parent %p has been deleted, function returned NULL\n",
+                                                   side,    node,         data,        parent);
+        free(node);
+        return NULL;
+    }
+    
     return node;
 }
 
