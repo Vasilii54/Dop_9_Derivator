@@ -1,15 +1,20 @@
 double Taylor(const char* path, MY_TYPE x, MY_TYPE x0, int accuracy) {
+    assert(path);
+
     ON_DBG(char* ts = get_time();
-    FILE* Dump_file = get_dump_file(ts);)
-    
+    FILE* Dump_file = get_dump_file(ts);
+    assert(Dump_file);)
+
     double result = 0;
 
     struct tree_node_t* data = get_tree_from_file(path, FREE_NOTATION);
+    assert(data);
 
     ON_DBG(add_picture(ts, data, Dump_file, "Прочитал в функции Тейлора", QUICK_VIEW);)
 
     struct tree_node_t* cpy = cpy_node(NULL, data, ROOT_NODE);
-    
+    assert(cpy);
+
     calculate_tree(cpy, 1, x0, 'x');
 
     ON_DBG(add_picture(ts, cpy, Dump_file, "Вычислил f(0)", QUICK_VIEW);)
@@ -52,6 +57,7 @@ double Taylor(const char* path, MY_TYPE x, MY_TYPE x0, int accuracy) {
 }
 
 void write_taylor_coefs(const char* path, double* k, int accuracy, MY_TYPE x0) {
+    assert(path);
     FILE* taylor_file = fopen(path, "w");
     assert(taylor_file);
 
@@ -87,6 +93,7 @@ void write_taylor_coefs(const char* path, double* k, int accuracy, MY_TYPE x0) {
 }
 
 unsigned long long factorial(int n) {
+    if(n < 0) {printf("negative in factorial\n"); return -1; }
     if (n <= 1) {
         return 1;
     }

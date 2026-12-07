@@ -1,5 +1,7 @@
 
 void derivate_on_tree(const char* path) {
+    assert(path);
+
     ON_DBG(char* ts = get_time();
     FILE* Dump_file = get_dump_file(ts);)
 
@@ -39,6 +41,8 @@ void derivate_on_tree(const char* path) {
 }
 
 void derivate(struct tree_node_t* data) {
+    assert(data);
+
     struct tree_node_t* left = data -> left;
     struct tree_node_t* right = data -> right;
 
@@ -137,6 +141,7 @@ void derivate(struct tree_node_t* data) {
 }
 
 void simplify(struct tree_node_t* data) {
+    assert(data);
     // 1. умножение на 0, 1, деление на 1.
     // 2. подсчёт констант
     if(data -> left) simplify(data -> left); // рекурсивно спускаемся
@@ -195,6 +200,7 @@ void simplify(struct tree_node_t* data) {
 }
 
 int calculate(struct tree_node_t* data) {
+    assert(data);
     if(data -> type == OP && IS_NUM(data -> left) && IS_NUM(data -> right)) {
         data -> type = NUM;
         MY_TYPE res = 0;
@@ -233,6 +239,8 @@ int calculate(struct tree_node_t* data) {
 }
 
 void GLUE(struct tree_node_t* parent, struct tree_node_t* curr, struct tree_node_t* kid) {
+    assert(curr);
+    assert(kid);
     if(!(curr -> parent)) { // попали к ребёнку корня дерева
         // printf("GLUE on root. Deal with it. ");
 
@@ -263,6 +271,9 @@ void GLUE(struct tree_node_t* parent, struct tree_node_t* curr, struct tree_node
 
 // MY_TYPE x, char name
 void calculate_tree(struct tree_node_t* data, int num, ...) { // вычислить значение дерева, подставив переменные TODO: добавить возможность подставлять не только x, но и другие переменные через va_args
+    assert(data);
+    assert(num);
+
     va_list args;
     va_start(args, num);
 
@@ -282,12 +293,15 @@ void calculate_tree(struct tree_node_t* data, int num, ...) { // вычисли�
 }
 
 void make_calculations_on_tree(struct tree_node_t* data) { // рекурсивный вызов функции вычисления узла
+    assert(data);
     if(data -> left)  make_calculations_on_tree(data -> left);
     if(data -> right) make_calculations_on_tree(data -> right);
     calculate(data);
 }
 
 void substitution(struct tree_node_t* data, MY_TYPE x, char name) { // подстановка
+    assert(data);
+    assert(name);
     if(data -> left)  substitution(data -> left, x, name);
     if(data -> right) substitution(data -> right, x, name);
 
@@ -298,6 +312,7 @@ void substitution(struct tree_node_t* data, MY_TYPE x, char name) { // подс�
 }
 
 struct tree_node_t* cpy_node(struct tree_node_t* parent, struct tree_node_t* src, int side) {
+    assert(src);
     char data[LEN_DATA] = {};
     if(src -> type == NUM) {
         snprintf(data, LEN_DATA, "%f", src -> data);

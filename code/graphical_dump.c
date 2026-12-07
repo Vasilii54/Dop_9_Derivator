@@ -30,10 +30,19 @@ void add_picture(char* ts, struct tree_node_t* data, FILE* Dump_file, const char
 
 // Инструкция: для неудаления list.dot после завершения программы используйте g++ main.c с флагом -D GET_DOT_FILE
 
+static int counter = 0; 
+// переменная объявлена как static глобальная чтобы иметь возможность сбрасывать её 
+// значение в get_time, потому что есть возможность вызывать графический дамп с новой папкой несколько раз за 
+// время выполнения программы.
+
 void add_picture(char* ts, struct tree_node_t* data, FILE* Dump_file, const char* head, int mode) { 
+    assert(ts);
+    assert(data);
+    assert(Dump_file);
+    assert(head);
     // главная функция для записи текущего вида графа в html файл
 
-    static int counter = 0;
+    // static int counter = 0; // переменная объявлена выше
     counter++;
 
     char name[] = "list.dot";
@@ -66,6 +75,7 @@ void add_picture(char* ts, struct tree_node_t* data, FILE* Dump_file, const char
 }
 
 void write_tree(FILE* list, struct tree_node_t* root, int mode) { // рекурсивная функция для записи дерева в файл
+    assert(list);
     // рекурсивные вызовы
     if(root) {
         write_node(list, root, mode);
@@ -76,7 +86,8 @@ void write_tree(FILE* list, struct tree_node_t* root, int mode) { // рекур�
 }
 
 void write_node_first(FILE* list, struct tree_node_t* data, int mode) { // начальная функция для записи корня и параметров графа
-    
+    assert(list);
+    assert(data);
     fprintf(list, "// Auto generated code\ndigraph G{\n" // запись параметров графа в файл
     // "size=\"6.7,15\";\n"                              // позволяет задать ширину картинке. Может быть полезно для печати, но урезает качество
     "rankdir=TB;\n"                                      // задаёт ориенацию графа сверху вних, LR - слева направо
@@ -89,6 +100,8 @@ void write_node_first(FILE* list, struct tree_node_t* data, int mode) { // на�
 }
 
 void write_node(FILE* list, struct tree_node_t* data, int mode) { // запись связей между вершинами
+    assert(list);
+    assert(data);
     write_sons(list, data, mode);
     // смотри функцию write_list в папке со списком для референсов. TODO: уровни дерева, и проч. и проч.
     switch(mode) {
@@ -106,12 +119,15 @@ void write_node(FILE* list, struct tree_node_t* data, int mode) { // запис�
 }
 
 void write_sons(FILE* list, struct tree_node_t* data, int mode) { // запись вершин - сыновей
+    assert(data);
     if(data -> left) print_node_in_file(list, data ->left, mode);
     if(data -> right) print_node_in_file(list, data -> right, mode);
 }
 
 void print_node_in_file(FILE* list, struct tree_node_t* data, int mode) { // непосредственная запись вершины в файл
     // fillcolor = \"#71c76989\", style = \"filled\", 
+    assert(list);
+    assert(data);
     switch(mode) {
         case FULL_VIEW:
             if((data -> type) != NUM) {
@@ -169,23 +185,30 @@ void print_node_in_file(FILE* list, struct tree_node_t* data, int mode) { // н�
 
 // НИЖЕ - ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ДЛЯ СОЗДАНИЯ ФАЙЛА ПО ПРАВИЛЬНОМУ ПУТИ, ЗАВИСЯЩЕМУ ОТ ВРЕМЕНИ
 FILE* get_dump_file(char* ts) {
+    assert(ts);
     make_folder(ts);
     return create_dump_file(ts);
 }
 
 char* get_time() {
+    counter = 0;
+
     time_t t = time(NULL);
     struct tm *tm = localtime(&t);
 
+    assert(t);
+    assert(tm);
+
     char* ts = (char*)calloc(64, 1);
-    assert(ts != NULL);
+    assert(ts);
     strftime(ts, 64, "%Y-%m-%d_%H-%M-%S", tm);
     return ts;
 }
 
 void make_folder(char* ts) {
+    assert(ts);
     char* first_buff = (char*)calloc(150, 1);
-    assert(first_buff != NULL);
+    assert(first_buff);
     sprintf(first_buff, "mkdir \"C:/Users/erm-v/Documents/Programming_meow"
         "/First_semester/DOPY_DEDA/Dop_9_Derivator/Dumps/Dump_%s\"", ts);
     system(first_buff);
@@ -193,11 +216,12 @@ void make_folder(char* ts) {
 }
 
 FILE* create_dump_file(char* ts) {
+    assert(ts);
     char* relative_path = (char*)calloc(150, 1);
-    assert(relative_path != NULL);
+    assert(relative_path);
     sprintf(relative_path, "./Dumps/Dump_%s/Dump_%s.html", ts, ts);
     FILE* Dump_file = fopen(relative_path, "w");
-
+    assert(Dump_file);
     // fprintf(Dump_file, "<pre>\nГРАФИЧЕСКИЙ ДАМП ДВУСВЯЗНОГО СПИСКА\n");
     fprintf(Dump_file, "<pre>\n<p style=\"font-size: %dpx;\">ГРАФИЧЕСКИЙ ДАМП ДИФФЕРЕНЦИАТОРА</p>\n", HEADER_FONT_SIZE);
 
